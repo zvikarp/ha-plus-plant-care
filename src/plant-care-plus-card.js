@@ -2,7 +2,7 @@ import messages from "./translations/en.json";
 import { appFooter, tabs, tabStyles, el, panelHeader, localize, haContext } from "@ha-plus/ui";
 const t = (key, values) => localize(haContext(), messages, key, values);
 
-import { appStyles, confirmDialog, actionButton, applyPreferences, formatEntityState, relativeCalendarDate, showMoreInfo, showToast, setActionState, loadNativeComponents, iconButton, integrationUrl, navigate } from "@ha-plus/ui";
+import { appStyles, collectionLayoutStyles, confirmDialog, actionButton, applyPreferences, formatEntityState, relativeCalendarDate, showMoreInfo, showToast, setActionState, loadNativeComponents, iconButton, integrationUrl, navigate } from "@ha-plus/ui";
 
 const CARD_TAG = "plant-care-plus-card";
 const DOMAIN = "plant_care_plus";
@@ -293,7 +293,74 @@ class PlantCarePlusDashboard extends PlantCarePlusCard {
     this.shadowRoot.querySelector(".water").onclick = () => this._markSelected();
   }
 
+  _setupNavigation() {
+    const root = this.shadowRoot;
+    const style = root.querySelector("style");
+    style.textContent += collectionLayoutStyles;
+    const layout = el("div", undefined, "ha-plus-collection-layout");
+    const nav = el("nav", undefined, "ha-plus-collection-nav");
+    nav.setAttribute("aria-label", this._t("plants"));
+    this._plantItems = el("div", undefined, "ha-plus-collection-items");
+    nav.append(this._plantItems);
+    const body = el("div", undefined, "ha-plus-collection-body");
+    this._mobile = el("div", undefined, "ha-plus-collection-mobile");
+    this._plantPicker = el("select");
+    this._plantPicker.id = "plant-navigation";
+    const label = el("label", this._t("plants"));
+    label.htmlFor = this._plantPicker.id;
+    this._plantPicker.addEventListener("change", () => this._selectPlant(this._plantPicker.value));
+    this._mobile.append(label, this._plantPicker);
+    const content = el("section", undefined, "ha-plus-collection-content");
+    content.append(...[...root.children].filter(child => child !== style));
+    body.append(this._mobile, content);
+    layout.append(nav, body);
+    root.append(layout);
+  }
+
+  _updateNavigation() {
+    if (!this._plantPicker) return;
+    const plants = [...this._items].map(([id, { row }]) => [id, row.querySelector(".name").textContent]);
+    const signature = JSON.stringify(plants);
+    if (this._plantSignature === signature) return;
+    this._plantSignature = signature;
+    this._mobile.hidden = !plants.length;
+    this._plantItems.replaceChildren(el("h2", this._t("plants")));
+    this._plantPicker.replaceChildren();
+    const choices = plants.length ? [["", this._t("all_plants")], ...plants] : [];
+    for (const [id, name] of choices) {
+      const choice = el("button", undefined, "ha-plus-collection-item");
+      choice.type = "button";
+      choice.dataset.plant = id;
+      choice.append(el("ha-icon"), el("span", name, "ha-plus-collection-name"));
+      choice.firstElementChild.icon = "mdi:sprout";
+      choice.addEventListener("click", () => this._selectPlant(id));
+      this._plantItems.append(choice);
+      const option = el("option", name);
+      option.value = id;
+      this._plantPicker.append(option);
+    }
+    this._selectedPlant = this._items.has(this._selectedPlant) ? this._selectedPlant : "";
+    this._showSelectedPlant();
+  }
+
+  _selectPlant(id) {
+    this._selectedPlant = id;
+    this._setView(false);
+  }
+
+  _showSelectedPlant() {
+    if (!this._plantPicker) return;
+    const selected = this._selectedPlant || "";
+    for (const option of this._plantPicker.options) option.selected = option.value === selected;
+    for (const choice of this._plantItems.querySelectorAll("button")) {
+      choice.setAttribute("aria-current", choice.dataset.plant === selected ? "page" : "false");
+    }
+    for (const [id, { card }] of this._items) card.hidden = Boolean(selected && id !== selected);
+  }
+
   _setView(table) {
+    if (table) this._selectedPlant = "";
+    this._showSelectedPlant();
     this.shadowRoot.querySelector(".cards").hidden = table;
     this.shadowRoot.querySelector(".table").hidden = !table;
     this.shadowRoot.querySelector(".water").hidden = !table;
@@ -340,6 +407,7 @@ class PlantCarePlusDashboard extends PlantCarePlusCard {
       }
     }
     this.shadowRoot.querySelector(".empty").hidden = this._items.size > 0;
+    this._updateNavigation();
     this._updateSelection();
   }
 
@@ -425,8 +493,8 @@ class PlantCarePlusPanel extends HTMLElement {
     if (!this._dashboard) {
       this.shadowRoot.append(el("style", appStyles));
       this._dashboard = document.createElement("plant-care-plus-dashboard");
-      this._dashboard.className = "ha-plus-content";
       this._dashboard._panel = true;
+      this._dashboard._setupNavigation();
       this._dashboard.setConfig({});
       const body = el("div", undefined, "ha-plus-page-body");
       const main = el("main");

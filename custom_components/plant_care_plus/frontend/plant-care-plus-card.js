@@ -1,6 +1,8 @@
 (() => {
   // src/translations/en.json
   var en_default = {
+    plants: "Plants",
+    all_plants: "All plants",
     last_watered: "Last watered",
     next_check: "Next check",
     days_since: "Days since",
@@ -44,7 +46,7 @@
     integration_settings: "Integration settings"
   };
 
-  // node_modules/@ha-plus/ui/src/dom.js
+  // ../../../../Users/zvikarp/.codex/worktrees/ha-plus-mobile/ha-plus-plant-care/node_modules/@ha-plus/ui/src/dom.js
   function el(tag, text, className) {
     const node = document.createElement(tag);
     if (text !== void 0) node.textContent = text;
@@ -70,7 +72,7 @@
     return node;
   }
 
-  // node_modules/@ha-plus/ui/src/native.js
+  // ../../../../Users/zvikarp/.codex/worktrees/ha-plus-mobile/ha-plus-plant-care/node_modules/@ha-plus/ui/src/native.js
   function actionButton(label, handler, disabled = false, appearance = "plain") {
     const modern = Boolean(customElements.get("ha-button"));
     const node = el(modern ? "ha-button" : "mwc-button", label);
@@ -110,7 +112,7 @@
     control.focus?.();
   }
 
-  // node_modules/@ha-plus/ui/src/styles.js
+  // ../../../../Users/zvikarp/.codex/worktrees/ha-plus-mobile/ha-plus-plant-care/node_modules/@ha-plus/ui/src/styles.js
   var panelHeaderStyles = `
   .ha-plus-header {
     position: sticky;
@@ -564,7 +566,7 @@
   }
 `;
 
-  // node_modules/@ha-plus/ui/src/preferences.js
+  // ../../../../Users/zvikarp/.codex/worktrees/ha-plus-mobile/ha-plus-plant-care/node_modules/@ha-plus/ui/src/preferences.js
   function haContext() {
     if (typeof window === "undefined") return void 0;
     try {
@@ -634,7 +636,7 @@
     return new Intl.RelativeTimeFormat(settings.language, { numeric: "always" }).format(days, "day");
   }
 
-  // node_modules/@ha-plus/ui/src/translations/en.json
+  // ../../../../Users/zvikarp/.codex/worktrees/ha-plus-mobile/ha-plus-plant-care/node_modules/@ha-plus/ui/src/translations/en.json
   var en_default2 = {
     save: "Save",
     cancel: "Cancel",
@@ -656,7 +658,7 @@
     component_load_failed: "Home Assistant could not load {component}. Reload and try again."
   };
 
-  // node_modules/@ha-plus/ui/src/localize.js
+  // ../../../../Users/zvikarp/.codex/worktrees/ha-plus-mobile/ha-plus-plant-care/node_modules/@ha-plus/ui/src/localize.js
   var nativeKeys = {
     save: "ui.common.save",
     cancel: "ui.common.cancel",
@@ -682,7 +684,7 @@
     });
   }
 
-  // node_modules/@ha-plus/ui/src/ha-actions.js
+  // ../../../../Users/zvikarp/.codex/worktrees/ha-plus-mobile/ha-plus-plant-care/node_modules/@ha-plus/ui/src/ha-actions.js
   function showMoreInfo(host, entityId) {
     if (!/^[a-z_]+\.[a-z0-9_]+$/.test(entityId || "")) return false;
     const root = host || (() => {
@@ -728,7 +730,74 @@
     view.dispatchEvent(new view.CustomEvent("location-changed", { detail: { replace: false } }));
   }
 
-  // node_modules/@ha-plus/ui/src/loader.js
+  // ../../../../Users/zvikarp/.codex/worktrees/ha-plus-mobile/ha-plus-plant-care/node_modules/@ha-plus/ui/src/collection-layout.js
+  var collectionLayoutStyles = `
+  .ha-plus-collection-layout {
+    --ha-plus-collection-header-height: var(--header-height, 56px);
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    min-height: calc(100dvh - var(--ha-plus-collection-header-height));
+  }
+  .ha-plus-collection-layout.ha-plus-embedded { --ha-plus-collection-header-height: 0px; }
+  .ha-plus-collection-nav {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: var(--ha-plus-collection-header-height);
+    height: calc(100dvh - var(--ha-plus-collection-header-height));
+    box-sizing: border-box;
+    padding: 12px 8px;
+    border-inline-end: 1px solid var(--divider-color, #e0e0e0);
+    background: var(--sidebar-background-color, var(--card-background-color, #fff));
+  }
+  .ha-plus-collection-items { flex: 1; overflow: auto; min-height: 0; }
+  .ha-plus-collection-nav h2 { margin: 20px 16px 8px; color: var(--secondary-text-color, #727272); font-size: 12px; font-weight: 500; }
+  .ha-plus-collection-item {
+    display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px;
+    box-sizing: border-box; padding: 8px 16px; border: 0; border-radius: 4px;
+    background: transparent; color: var(--primary-text-color, #212121); text-align: start;
+    font: inherit; text-decoration: none; cursor: pointer;
+  }
+  .ha-plus-collection-item:hover { background: var(--secondary-background-color, #f5f5f5); }
+  .ha-plus-collection-item[aria-current=page] { color: var(--primary-color, #03a9f4); background: var(--ha-color-fill-primary-quiet-resting, var(--secondary-background-color, #f5f5f5)); }
+  .ha-plus-collection-item:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -2px; }
+  .ha-plus-collection-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .ha-plus-collection-count { color: var(--secondary-text-color, #727272); font-size: 12px; }
+  .ha-plus-collection-create { padding: 16px 8px 4px; }
+  .ha-plus-create-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--ha-button-border-radius, 999px);
+    background: var(--ha-color-fill-primary-normal-resting, #d9f2fc);
+    color: var(--ha-color-on-primary-quiet, var(--primary-color, #03a9f4));
+    text-decoration: none; font: 500 14px var(--ha-font-family-body, var(--primary-font-family, Roboto, sans-serif)); cursor: pointer;
+  }
+  ha-button.ha-plus-create-button, mwc-button.ha-plus-create-button { padding: 0; background: transparent; }
+  .ha-plus-collection-create .ha-plus-create-button { width: 100%; box-sizing: border-box; --ha-button-width: 100%; }
+  .ha-plus-create-button:hover { background: var(--ha-color-fill-primary-normal-hover, #caebf9); }
+  .ha-plus-create-button:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 3px; }
+  .ha-plus-create-button ha-icon { --mdc-icon-size: 20px; }
+  .ha-plus-collection-body { display: flex; flex-direction: column; min-width: 0; min-height: calc(100dvh - var(--ha-plus-collection-header-height)); }
+  .ha-plus-collection-content { flex: 1; min-width: 0; width: 100%; max-width: 1000px; margin-inline: auto; padding: 24px; box-sizing: border-box; }
+  .ha-plus-collection-mobile { display: none; padding: 16px; }
+  .ha-plus-collection-mobile label { display: block; margin-bottom: 8px; color: var(--secondary-text-color, #727272); }
+  .ha-plus-collection-mobile select { width: 100%; min-height: 48px; padding: 8px 12px; background: var(--card-background-color, #fff); color: var(--primary-text-color, #212121); border: 1px solid var(--divider-color, #e0e0e0); border-radius: 4px; font: inherit; }
+  .ha-plus-collection-mobile .ha-plus-create-button { margin-top: 12px; }
+  .ha-plus-collection-host { container-type: inline-size; }
+  @media (max-width: 750px) {
+    .ha-plus-collection-layout { display: block; }
+    .ha-plus-collection-nav { display: none; }
+    .ha-plus-collection-mobile { display: block; }
+    .ha-plus-collection-content { padding: 0 16px 24px; }
+  }
+  @container (max-width: 750px) {
+    .ha-plus-collection-layout { display: block; }
+    .ha-plus-collection-nav { display: none; }
+    .ha-plus-collection-mobile { display: block; }
+    .ha-plus-collection-content { padding: 0 16px 24px; }
+  }
+`;
+
+  // ../../../../Users/zvikarp/.codex/worktrees/ha-plus-mobile/ha-plus-plant-care/node_modules/@ha-plus/ui/src/loader.js
   var nativeComponents;
   async function loadNativeComponents(host) {
     const required = ["ha-form", "ha-checkbox", "ha-dialog", "ha-icon-button"];
@@ -774,7 +843,7 @@
     await nativeComponents;
   }
 
-  // node_modules/@ha-plus/ui/src/footer.js
+  // ../../../../Users/zvikarp/.codex/worktrees/ha-plus-mobile/ha-plus-plant-care/node_modules/@ha-plus/ui/src/footer.js
   var footerStyles = `
   .ha-plus-footer {
     display: flex;
@@ -811,7 +880,7 @@
     return footer;
   }
 
-  // node_modules/@ha-plus/ui/src/tabs.js
+  // ../../../../Users/zvikarp/.codex/worktrees/ha-plus-mobile/ha-plus-plant-care/node_modules/@ha-plus/ui/src/tabs.js
   var nextTabsId = 0;
   var tabStyles = `
   .ha-plus-tabs { display: flex; gap: 0; min-height: 48px; border-bottom: 1px solid var(--divider-color, #e0e0e0); }
@@ -873,7 +942,7 @@
     return list;
   }
 
-  // node_modules/@ha-plus/ui/src/index.js
+  // ../../../../Users/zvikarp/.codex/worktrees/ha-plus-mobile/ha-plus-plant-care/node_modules/@ha-plus/ui/src/index.js
   /*! @ha-plus/ui v0.3.3 | MIT | Copyright (c) 2026 HA+ contributors | https://github.com/zvikarp/ha-plus-packages/blob/main/LICENSE */
   var nextId = 0;
   function panelHeader(title, { hass, narrow, actions = [], subtitle, domain, iconUrl, onRefresh, refreshing = false } = {}) {
@@ -1259,7 +1328,70 @@ ${names.join("\n")}` : ""),
       };
       this.shadowRoot.querySelector(".water").onclick = () => this._markSelected();
     }
+    _setupNavigation() {
+      const root = this.shadowRoot;
+      const style = root.querySelector("style");
+      style.textContent += collectionLayoutStyles;
+      const layout = el("div", void 0, "ha-plus-collection-layout");
+      const nav = el("nav", void 0, "ha-plus-collection-nav");
+      nav.setAttribute("aria-label", this._t("plants"));
+      this._plantItems = el("div", void 0, "ha-plus-collection-items");
+      nav.append(this._plantItems);
+      const body = el("div", void 0, "ha-plus-collection-body");
+      this._mobile = el("div", void 0, "ha-plus-collection-mobile");
+      this._plantPicker = el("select");
+      this._plantPicker.id = "plant-navigation";
+      const label = el("label", this._t("plants"));
+      label.htmlFor = this._plantPicker.id;
+      this._plantPicker.addEventListener("change", () => this._selectPlant(this._plantPicker.value));
+      this._mobile.append(label, this._plantPicker);
+      const content = el("section", void 0, "ha-plus-collection-content");
+      content.append(...[...root.children].filter((child) => child !== style));
+      body.append(this._mobile, content);
+      layout.append(nav, body);
+      root.append(layout);
+    }
+    _updateNavigation() {
+      if (!this._plantPicker) return;
+      const plants = [...this._items].map(([id, { row }]) => [id, row.querySelector(".name").textContent]);
+      const signature = JSON.stringify(plants);
+      if (this._plantSignature === signature) return;
+      this._plantSignature = signature;
+      this._mobile.hidden = !plants.length;
+      this._plantItems.replaceChildren(el("h2", this._t("plants")));
+      this._plantPicker.replaceChildren();
+      const choices = plants.length ? [["", this._t("all_plants")], ...plants] : [];
+      for (const [id, name] of choices) {
+        const choice = el("button", void 0, "ha-plus-collection-item");
+        choice.type = "button";
+        choice.dataset.plant = id;
+        choice.append(el("ha-icon"), el("span", name, "ha-plus-collection-name"));
+        choice.firstElementChild.icon = "mdi:sprout";
+        choice.addEventListener("click", () => this._selectPlant(id));
+        this._plantItems.append(choice);
+        const option = el("option", name);
+        option.value = id;
+        this._plantPicker.append(option);
+      }
+      this._selectedPlant = this._items.has(this._selectedPlant) ? this._selectedPlant : "";
+      this._showSelectedPlant();
+    }
+    _selectPlant(id) {
+      this._selectedPlant = id;
+      this._setView(false);
+    }
+    _showSelectedPlant() {
+      if (!this._plantPicker) return;
+      const selected = this._selectedPlant || "";
+      for (const option of this._plantPicker.options) option.selected = option.value === selected;
+      for (const choice of this._plantItems.querySelectorAll("button")) {
+        choice.setAttribute("aria-current", choice.dataset.plant === selected ? "page" : "false");
+      }
+      for (const [id, { card }] of this._items) card.hidden = Boolean(selected && id !== selected);
+    }
     _setView(table) {
+      if (table) this._selectedPlant = "";
+      this._showSelectedPlant();
       this.shadowRoot.querySelector(".cards").hidden = table;
       this.shadowRoot.querySelector(".table").hidden = !table;
       this.shadowRoot.querySelector(".water").hidden = !table;
@@ -1310,6 +1442,7 @@ ${names.join("\n")}` : ""),
         }
       }
       this.shadowRoot.querySelector(".empty").hidden = this._items.size > 0;
+      this._updateNavigation();
       this._updateSelection();
     }
     _updateSelection() {
@@ -1394,8 +1527,8 @@ ${names.join("\n")}` : ""),
       if (!this._dashboard) {
         this.shadowRoot.append(el("style", appStyles));
         this._dashboard = document.createElement("plant-care-plus-dashboard");
-        this._dashboard.className = "ha-plus-content";
         this._dashboard._panel = true;
+        this._dashboard._setupNavigation();
         this._dashboard.setConfig({});
         const body = el("div", void 0, "ha-plus-page-body");
         const main = el("main");

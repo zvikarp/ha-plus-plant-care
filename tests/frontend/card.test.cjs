@@ -137,6 +137,22 @@ test('built-in panel reuses the dashboard and exposes one shared app header', ()
   assert.equal(panel.shadowRoot.querySelector('header'), header);
 });
 
+test('the plant picker focuses one card and Table still shows every plant', () => {
+  const { window, hass } = setup();
+  const panel = window.document.createElement('plant-care-plus-panel');
+  window.document.body.append(panel);
+  panel.hass = hass;
+  const root = panel.shadowRoot.querySelector('plant-care-plus-dashboard').shadowRoot;
+  const picker = root.querySelector('#plant-navigation');
+  picker.value = 'sensor.palm';
+  picker.dispatchEvent(new window.Event('change'));
+  assert.equal(root.querySelector('button[aria-current=page]').textContent, 'palm');
+  assert.equal(root.querySelectorAll('.cards > :not([hidden])').length, 1);
+  root.querySelector('[data-value=table]').click();
+  assert.equal(root.querySelector('button[aria-current=page]').textContent, 'All plants');
+  assert.equal(root.querySelectorAll('tbody tr').length, 2);
+});
+
 test('plant views are linked tab panels and follow keyboard selection', () => {
   const { card, window } = setup('plant-care-plus-dashboard');
   const root = card.shadowRoot;
