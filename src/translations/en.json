@@ -1,4 +1,6 @@
 {
+  "plants": "Plants",
+  "all_plants": "All plants",
   "last_watered": "Last watered",
   "next_check": "Next check",
   "days_since": "Days since",
