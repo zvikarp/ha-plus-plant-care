@@ -880,68 +880,6 @@
     return footer;
   }
 
-  // node_modules/@ha-plus/ui/src/tabs.js
-  var nextTabsId = 0;
-  var tabStyles = `
-  .ha-plus-tabs { display: flex; gap: 0; min-height: 48px; border-bottom: 1px solid var(--divider-color, #e0e0e0); }
-  .ha-plus-tabs [role=tab] {
-    flex: 0 0 auto; min-width: 96px; min-height: 48px; padding: 0 24px; border: 0; border-bottom: 3px solid transparent;
-    border-radius: 0; background: transparent; color: var(--secondary-text-color, #727272);
-    font: 500 14px var(--ha-font-family-body, var(--primary-font-family, Roboto, sans-serif)); cursor: pointer;
-  }
-  .ha-plus-tabs [role=tab][aria-selected=true] { color: var(--primary-color, #03a9f4); border-bottom-color: var(--primary-color, #03a9f4); }
-  .ha-plus-tabs [role=tab]:hover { background: var(--secondary-background-color, #f5f5f5); }
-  .ha-plus-tabs [role=tab]:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -4px; }
-`;
-  function tabs(items, value, change, label) {
-    const list = el("div", void 0, "ha-plus-tabs");
-    list.setAttribute("role", "tablist");
-    list.setAttribute("aria-label", label);
-    const id = `ha-plus-tabs-${++nextTabsId}`;
-    const controls = items.map((item) => {
-      const control = el("button", item.label);
-      control.type = "button";
-      control.id = `${id}-${item.value}`;
-      control.dataset.value = item.value;
-      control.setAttribute("role", "tab");
-      control.addEventListener("click", () => {
-        list.value = item.value;
-        change(item.value);
-      });
-      list.append(control);
-      return control;
-    });
-    Object.defineProperty(list, "value", {
-      get: () => value,
-      set: (next) => {
-        if (!items.some((item) => item.value === next)) return;
-        value = next;
-        controls.forEach((control) => {
-          const selected = control.dataset.value === next;
-          control.setAttribute("aria-selected", String(selected));
-          control.tabIndex = selected ? 0 : -1;
-        });
-      }
-    });
-    list.value = value;
-    list.addEventListener("keydown", (event) => {
-      const current = controls.indexOf(event.target);
-      if (current < 0 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-      event.preventDefault();
-      const rtl = list.ownerDocument.defaultView.getComputedStyle(list).direction === "rtl";
-      let index;
-      if (event.key === "Home") index = 0;
-      else if (event.key === "End") index = controls.length - 1;
-      else {
-        const forward = event.key === "ArrowRight" !== rtl;
-        index = (current + (forward ? 1 : -1) + controls.length) % controls.length;
-      }
-      controls[index].focus();
-      controls[index].click();
-    });
-    return list;
-  }
-
   // node_modules/@ha-plus/ui/src/index.js
   /*! @ha-plus/ui v0.3.3 | MIT | Copyright (c) 2026 HA+ contributors | https://github.com/zvikarp/ha-plus-packages/blob/main/LICENSE */
   var nextId = 0;
@@ -1069,6 +1007,22 @@
   var t = (key, values) => localize(haContext(), en_default, key, values);
   var CARD_TAG = "plant-care-plus-card";
   var DOMAIN = "plant_care_plus";
+  var sensorGridStyles = `
+  .ha-plus-detail-card { overflow: visible; }
+  .sensor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: 0 20px;
+    margin-block: 12px 20px;
+  }
+  .sensor {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start;
+    min-height: 76px; padding-block: 12px; gap: 4px 8px;
+    border-block-start: 1px solid var(--divider-color, #e0e0e0);
+  }
+  .sensor .stat-value { grid-column: 1; overflow-wrap: anywhere; }
+  .sensor :is(ha-icon-button, button) { grid-area: 1 / 2 / span 2; }
+`;
   var STAT_ROWS = [
     ["last_watered", t("last_watered"), "mdi:water-check"],
     ["next_watering", t("next_check"), "mdi:calendar-clock"],
@@ -1141,8 +1095,7 @@ ${names.join("\n")}` : ""),
       const current = this.shadowRoot.querySelector(".water");
       if (!current || current.localName !== "button" || this._watering) return;
       const control = actionButton(current.textContent, () => {
-        if (this.localName === "plant-care-plus-dashboard") this._markSelected();
-        else this._markWatered();
+        this._markWatered();
       }, current.disabled, "accent");
       control.className = current.className;
       control.hidden = current.hidden;
@@ -1157,28 +1110,34 @@ ${names.join("\n")}` : ""),
     }
     _renderBase() {
       this.shadowRoot.innerHTML = `
-      <style>${appStyles}</style>
-      <ha-card class="ha-plus-detail-card">
+      <style>${appStyles}${sensorGridStyles}</style>
+      <div class="ha-plus-detail-card">
         <div class="header ha-plus-card-header">
           <div class="picture ha-plus-avatar"><ha-icon icon="mdi:sprout"></ha-icon></div>
           <div><h2></h2><span class="status ha-plus-status"></span></div>
         </div>
         <p class="reason ha-plus-description"></p>
-        <div class="stats ha-plus-stats"></div>
+        <div class="stats sensor-grid"></div>
         <div class="ha-plus-card-actions">
           <button class="water primary ha-plus-feedback" type="button"><ha-icon icon="mdi:watering-can"></ha-icon>${this._t("mark_watered")}</button>
           <span class="message ha-plus-message" role="status" aria-live="polite"></span>
         </div>
-      </ha-card>`;
+      </div>`;
       const stats = this.shadowRoot.querySelector(".stats");
-      for (const [key, label, icon2] of STAT_ROWS) {
-        const button2 = document.createElement("button");
-        button2.className = "stat ha-plus-stat";
-        button2.type = "button";
-        button2.dataset.key = key;
-        button2.innerHTML = `<ha-icon icon="${icon2}"></ha-icon><span><span class="ha-plus-stat-label">${label}</span><span class="stat-value ha-plus-stat-value">\u2014</span></span>`;
-        button2.addEventListener("click", () => this._showMoreInfo(key));
-        stats.append(button2);
+      for (const [key, label] of STAT_ROWS) {
+        const item = el("div", void 0, "sensor");
+        item.dataset.key = key;
+        const edit = iconButton(`Edit ${label}`, "mdi:pencil", () => {
+          const entityId = this._related?.[key];
+          if (!entityId || !this._hass?.user?.is_admin) return;
+          this.dispatchEvent(new CustomEvent("hass-more-info", {
+            bubbles: true,
+            composed: true,
+            detail: { entityId, view: "settings" }
+          }));
+        }, true);
+        item.append(el("span", label, "ha-plus-stat-label"), el("span", "\u2014", "stat-value ha-plus-stat-value"), edit);
+        stats.append(item);
       }
       const header = this.shadowRoot.querySelector(".header");
       header.tabIndex = 0;
@@ -1202,6 +1161,11 @@ ${names.join("\n")}` : ""),
         this.shadowRoot.querySelector("h2").textContent = this._t("plant_unavailable");
         this.shadowRoot.querySelector(".status").textContent = this._config.entity;
         this.shadowRoot.querySelector(".reason").textContent = this._t("select_an_ha_plant_care_status_sensor");
+        this._related = {};
+        for (const item of this.shadowRoot.querySelectorAll(".sensor")) {
+          item.lastElementChild.disabled = true;
+          item.querySelector(".stat-value").textContent = this._t("not_available");
+        }
         this.shadowRoot.querySelector(".water").disabled = true;
         return;
       }
@@ -1233,7 +1197,7 @@ ${names.join("\n")}` : ""),
         const entityId = this._related[key];
         const entity = entityId ? this._hass.states[entityId] : void 0;
         const row = this.shadowRoot.querySelector(`[data-key="${key}"]`);
-        row.disabled = !entity;
+        row.lastElementChild.disabled = !entity || !this._hass.user?.is_admin;
         row.querySelector(".stat-value").textContent = this._formatState(entity, key);
       }
     }
@@ -1294,214 +1258,113 @@ ${names.join("\n")}` : ""),
       description: t("plant_status_measurements_watering_schedule_and_care_action")
     });
   }
-  var PlantCarePlusDashboard = class extends PlantCarePlusCard {
-    setConfig(config) {
-      if (config.entities !== void 0 && (!Array.isArray(config.entities) || config.entities.some((id) => typeof id !== "string" || !id.startsWith("sensor.")))) {
-        throw new Error("entities must be a list of care-status sensor IDs");
-      }
-      this._config = { ...config };
-      this._update();
+  var PlantCarePlusDashboard = class extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: "open" });
     }
     static getStubConfig() {
       return {};
     }
-    _renderBase() {
-      this._selected = /* @__PURE__ */ new Set();
-      this._items = /* @__PURE__ */ new Map();
-      this.shadowRoot.innerHTML = `<style>${appStyles}${tabStyles}</style><div class="view-tabs"></div><div class="toolbar ha-plus-toolbar" aria-label="${this._t("plant_view")}"><button class="water primary ha-plus-feedback" hidden>${this._t("mark_selected_watered_2")}</button><span class="message ha-plus-message" role="status" aria-live="polite"></span></div><div class="cards ha-plus-card-grid"></div><div class="table ha-plus-table" hidden tabindex="0" role="region" aria-label="${this._t("plants_table")}"><table><thead><tr><th><input type="checkbox" aria-label="${this._t("select_all_plants")}"></th><th scope="col">${this._t("plant")}</th><th scope="col">${this._t("status")}</th>${STAT_ROWS.map(([, label]) => `<th scope="col">${label}</th>`).join("")}</tr></thead><tbody></tbody></table></div><p class="empty" hidden>${this._t("no_plants_available")}</p>`;
-      this._viewTabs = tabs([
-        { value: "cards", label: this._t("cards") },
-        { value: "table", label: this._t("table") }
-      ], "cards", (value) => this._setView(value === "table"), this._t("plant_view"));
-      this.shadowRoot.querySelector(".view-tabs").append(this._viewTabs);
-      for (const value of ["cards", "table"]) {
-        const control = this._viewTabs.querySelector(`[data-value="${value}"]`);
-        const panel = this.shadowRoot.querySelector(`.${value}`);
-        panel.id = `${control.id}-panel`;
-        panel.setAttribute("role", "tabpanel");
-        panel.setAttribute("aria-labelledby", control.id);
-        control.setAttribute("aria-controls", panel.id);
+    setConfig(config) {
+      if (config.entities !== void 0 && (!Array.isArray(config.entities) || config.entities.some((id) => typeof id !== "string" || !id.startsWith("sensor.")))) {
+        throw new Error("entities must be a list of care-status sensor IDs");
       }
-      this.shadowRoot.querySelector("thead input").onchange = (event) => {
-        this._selected = new Set(event.target.checked ? this._items.keys() : []);
-        this._updateSelection();
-      };
-      this.shadowRoot.querySelector(".water").onclick = () => this._markSelected();
+      this._config = config;
+      this._update();
+    }
+    set hass(hass) {
+      this._hass = hass;
+      applyPreferences(this, hass);
+      this._update();
     }
     _setupNavigation() {
       const root = this.shadowRoot;
-      const style = root.querySelector("style");
-      style.textContent += collectionLayoutStyles;
       const layout = el("div", void 0, "ha-plus-collection-layout");
       const nav = el("nav", void 0, "ha-plus-collection-nav");
-      nav.setAttribute("aria-label", this._t("plants"));
+      nav.setAttribute("aria-label", t("plants"));
       this._plantItems = el("div", void 0, "ha-plus-collection-items");
       nav.append(this._plantItems);
       const body = el("div", void 0, "ha-plus-collection-body");
       this._mobile = el("div", void 0, "ha-plus-collection-mobile");
       this._plantPicker = el("select");
       this._plantPicker.id = "plant-navigation";
-      const label = el("label", this._t("plants"));
+      const label = el("label", t("plants"));
       label.htmlFor = this._plantPicker.id;
       this._plantPicker.addEventListener("change", () => this._selectPlant(this._plantPicker.value));
       this._mobile.append(label, this._plantPicker);
-      const content = el("section", void 0, "ha-plus-collection-content");
-      content.append(...[...root.children].filter((child) => child !== style));
-      body.append(this._mobile, content);
-      layout.append(nav, body);
-      root.append(layout);
-    }
-    _updateNavigation() {
-      if (!this._plantPicker) return;
-      const plants = [...this._items].map(([id, { row }]) => [id, row.querySelector(".name").textContent]);
-      const signature = JSON.stringify(plants);
-      if (this._plantSignature === signature) return;
-      this._plantSignature = signature;
-      this._mobile.hidden = !plants.length;
-      this._plantItems.replaceChildren(el("h2", this._t("plants")));
-      this._plantPicker.replaceChildren();
-      const choices = plants.length ? [["", this._t("all_plants")], ...plants] : [];
-      for (const [id, name] of choices) {
-        const choice = el("button", void 0, "ha-plus-collection-item");
-        choice.type = "button";
-        choice.dataset.plant = id;
-        choice.append(el("ha-icon"), el("span", name, "ha-plus-collection-name"));
-        choice.firstElementChild.icon = "mdi:sprout";
-        choice.addEventListener("click", () => this._selectPlant(id));
-        this._plantItems.append(choice);
-        const option = el("option", name);
-        option.value = id;
-        this._plantPicker.append(option);
-      }
-      this._selectedPlant = this._items.has(this._selectedPlant) ? this._selectedPlant : "";
-      this._showSelectedPlant();
-    }
-    _selectPlant(id) {
-      this._selectedPlant = id;
-      this._setView(false);
-    }
-    _showSelectedPlant() {
-      if (!this._plantPicker) return;
-      const selected = this._selectedPlant || "";
-      for (const option of this._plantPicker.options) option.selected = option.value === selected;
-      for (const choice of this._plantItems.querySelectorAll("button")) {
-        choice.setAttribute("aria-current", choice.dataset.plant === selected ? "page" : "false");
-      }
-      for (const [id, { card }] of this._items) card.hidden = Boolean(selected && id !== selected);
-    }
-    _setView(table) {
-      if (table) this._selectedPlant = "";
-      this._showSelectedPlant();
-      this.shadowRoot.querySelector(".cards").hidden = table;
-      this.shadowRoot.querySelector(".table").hidden = !table;
-      this.shadowRoot.querySelector(".water").hidden = !table;
-      this._viewTabs.value = table ? "table" : "cards";
+      this._content = el("div", void 0, "ha-plus-collection-content");
+      this._empty = el("p", t("no_plants_available"));
+      body.append(this._mobile, this._content);
+      if (this._panel) layout.append(nav);
+      layout.append(body);
+      root.append(el("style", appStyles + collectionLayoutStyles + `
+      .ha-plus-collection-layout.compact { display:block; min-height:0; }
+      .compact .ha-plus-collection-body { min-height:0; }
+      .compact .ha-plus-collection-mobile:not([hidden]) { display:block; }
+    `), layout);
+      if (!this._panel) layout.classList.add("compact");
     }
     _update() {
       if (!this._hass || !this._config) return;
-      const ids = this._config.entities || Object.keys(this._hass.states).filter((id) => {
-        const attrs = this._hass.states[id].attributes;
-        return id.startsWith("sensor.") && attrs.plant_name && attrs.related_entities?.last_watered;
-      }).sort();
-      for (const [id, item] of this._items) {
-        if (!ids.includes(id) || !this._hass.states[id]) {
-          item.card.remove();
-          item.row.remove();
-          this._items.delete(id);
-          this._selected.delete(id);
+      if (!this._content) this._setupNavigation();
+      const { states } = this._hass;
+      const ids = this._config.entities || Object.keys(states).filter((id) => {
+        const attributes = states[id].attributes;
+        return id.startsWith("sensor.") && attributes.plant_name && attributes.related_entities?.last_watered;
+      });
+      const plants = [...new Set(ids)].filter((id) => states[id]).map((id) => {
+        const attributes = states[id].attributes;
+        return [id, attributes.plant_name || attributes.friendly_name || id];
+      }).sort((a, b) => a[1].localeCompare(b[1]));
+      const signature = JSON.stringify(plants);
+      if (this._plantSignature !== signature) {
+        this._plantSignature = signature;
+        this._mobile.hidden = !plants.length;
+        this._plantItems.replaceChildren();
+        this._plantPicker.replaceChildren();
+        for (const [id, name] of plants) {
+          const choice = el("button", void 0, "ha-plus-collection-item");
+          choice.type = "button";
+          choice.dataset.plant = id;
+          choice.append(el("ha-icon"), el("span", name, "ha-plus-collection-name"));
+          choice.firstElementChild.icon = "mdi:sprout";
+          choice.addEventListener("click", () => this._selectPlant(id));
+          this._plantItems.append(choice);
+          const option = el("option", name);
+          option.value = id;
+          this._plantPicker.append(option);
         }
+        this._selectPlant(plants.some(([id]) => id === this._selectedPlant) ? this._selectedPlant : plants[0]?.[0]);
+      } else if (this._card) {
+        this._card.hass = this._hass;
       }
-      for (const id of new Set(ids)) {
-        const entity = this._hass.states[id];
-        if (!entity) continue;
-        let item = this._items.get(id);
-        if (!item) {
-          const card = document.createElement(CARD_TAG);
-          card.setConfig({ entity: id });
-          this.shadowRoot.querySelector(".cards").append(card);
-          const row = document.createElement("tr");
-          row.innerHTML = `<td><input type="checkbox"></td><th scope="row"><button class="name ha-plus-text-button"></button></th><td class="status ha-plus-status"></td>${STAT_ROWS.map(([key]) => `<td data-key="${key}"></td>`).join("")}`;
-          row.querySelector("input").onchange = (event) => {
-            if (event.target.checked) this._selected.add(id);
-            else this._selected.delete(id);
-            this._updateSelection();
-          };
-          row.querySelector(".name").onclick = () => this._showEntity(id);
-          this.shadowRoot.querySelector("tbody").append(row);
-          item = { card, row };
-          this._items.set(id, item);
-        }
-        item.card.hass = this._hass;
-        const name = entity.attributes.plant_name || entity.attributes.friendly_name || id;
-        item.row.querySelector(".name").textContent = name;
-        item.row.querySelector("input").setAttribute("aria-label", this._t("select", { value1: name }));
-        item.row.querySelector(".status").textContent = this._label(entity.state);
-        for (const [key] of STAT_ROWS) {
-          const related = this._hass.states[entity.attributes.related_entities?.[key]];
-          item.row.querySelector(`[data-key="${key}"]`).textContent = this._formatState(related, key);
-        }
-      }
-      this.shadowRoot.querySelector(".empty").hidden = this._items.size > 0;
-      this._updateNavigation();
-      this._updateSelection();
     }
-    _updateSelection() {
-      for (const [id, { row }] of this._items) {
-        const input = row.querySelector("input");
-        input.checked = this._selected.has(id);
-        input.disabled = Boolean(this._watering);
+    _selectPlant(id) {
+      this._selectedPlant = id;
+      for (const option of this._plantPicker.options) option.selected = option.value === id;
+      for (const choice of this._plantItems.querySelectorAll("button")) {
+        choice.setAttribute("aria-current", choice.dataset.plant === id ? "page" : "false");
       }
-      const all = this.shadowRoot.querySelector("thead input");
-      all.checked = this._items.size > 0 && this._selected.size === this._items.size;
-      all.indeterminate = this._selected.size > 0 && !all.checked;
-      all.disabled = Boolean(this._watering) || !this._items.size;
-      const button2 = this.shadowRoot.querySelector(".water");
-      button2.disabled = Boolean(this._watering) || !this._selected.size;
-      if (!button2.classList.contains("success")) button2.textContent = this._t("mark_selected_watered", { value1: this._selected.size });
-    }
-    async _markSelected() {
-      if (this._watering || !this._selected.size) return;
-      this._watering = true;
-      this._updateSelection();
-      const ids = [...this._selected];
-      const button2 = this.shadowRoot.querySelector(".water");
-      const message = this.shadowRoot.querySelector(".message");
-      try {
-        const names = ids.map((id) => this._items.get(id).row.querySelector(".name").textContent);
-        if (!await confirmWater(this, names)) return;
-        message.textContent = "";
-        const failed = [];
-        for (const id of ids) {
-          try {
-            await this._hass.callService(DOMAIN, "water", { entity_id: id });
-            this._selected.delete(id);
-          } catch {
-            failed.push(id);
-          }
-        }
-        if (failed.length) {
-          message.textContent = this._t("of_plants_recorded_could_not_record_they_remain_selected_for_retry", { value1: ids.length - failed.length, value2: ids.length, value3: failed.length });
-        } else {
-          setActionState(button2, { success: true });
-          showToast(this, this._t("watering_recorded"));
-          button2.setAttribute("aria-label", this._t("watering_recorded_for_selected_plants"));
-          button2.innerHTML = '<ha-icon icon="mdi:check"></ha-icon>';
-          await new Promise((resolve) => setTimeout(resolve, 3e3));
-        }
-      } finally {
-        this._watering = false;
-        setActionState(button2);
-        button2.removeAttribute("aria-label");
-        this._updateSelection();
-        if (this._nativeReady) this._upgradeActions();
+      if (!id) {
+        this._card = void 0;
+        this._content.replaceChildren(this._empty);
+        return;
       }
+      if (!this._card || this._card._config.entity !== id) {
+        this._card = document.createElement(CARD_TAG);
+        this._card._panel = this._panel;
+        this._card.setConfig({ entity: id });
+        this._content.replaceChildren(this._card);
+      }
+      this._card.hass = this._hass;
     }
   };
   if (!customElements.get("plant-care-plus-dashboard")) {
     customElements.define("plant-care-plus-dashboard", PlantCarePlusDashboard);
   }
   if (!window.customCards.some((card) => card.type === "plant-care-plus-dashboard")) {
-    window.customCards.push({ type: "plant-care-plus-dashboard", name: "HA+ Plant Care Dashboard", description: t("all_plants_with_card_and_table_views_and_bulk_watering") });
+    window.customCards.push({ type: "plant-care-plus-dashboard", name: "HA+ Plant Care Dashboard", description: t("plant_status_measurements_watering_schedule_and_care_action") });
   }
   var PlantCarePlusPanel = class extends HTMLElement {
     constructor() {
@@ -1528,7 +1391,6 @@ ${names.join("\n")}` : ""),
         this.shadowRoot.append(el("style", appStyles));
         this._dashboard = document.createElement("plant-care-plus-dashboard");
         this._dashboard._panel = true;
-        this._dashboard._setupNavigation();
         this._dashboard.setConfig({});
         const body = el("div", void 0, "ha-plus-page-body");
         const main = el("main");

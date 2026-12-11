@@ -65,50 +65,28 @@ test('service failure remains visible and allows retry', async () => {
   assert.match(card.shadowRoot.querySelector('.message').textContent, /Could not record/);
   assert.equal(card.shadowRoot.querySelector('.water').disabled, false);
 });
-test('dashboard switches views, selects all and retains only failed targets', async () => {
-  const { card, hass, calls } = setup('plant-care-plus-dashboard');
+test('dashboard shows only the currently selected plant and falls back if it disappears', () => {
+  const { card, hass, window } = setup('plant-care-plus-dashboard');
   const root = card.shadowRoot;
-  assert.equal(root.querySelectorAll('tbody tr').length, 2);
-  root.querySelector('[role=tab][data-value=table]').click();
-  assert.equal(root.querySelector('.table').hidden, false);
-  assert.equal(root.querySelector('.cards').hidden, true);
-  root.querySelector('thead input').click();
-  assert.equal(card._selected.size, 2);
-  hass.callService = async (...args) => { calls.push(args); if (args[2].entity_id === 'sensor.palm') throw new Error('offline'); };
-  const pending = card._markSelected();
-  assert.equal(root.querySelectorAll('dialog').length, 1);
-  closeDialog(card, 'confirm'); await pending;
-  assert.equal(calls.length, 2);
-  assert.deepEqual([...card._selected], ['sensor.palm']);
-  assert.ok(root.querySelector('thead input').indeterminate);
-  assert.match(root.querySelector('.message').textContent, /1 of 2/);
+  assert.equal(root.querySelector('plant-care-plus-card').shadowRoot.querySelector('h2').textContent, 'fern');
+  const picker = root.querySelector('#plant-navigation');
+  picker.value = 'sensor.palm';
+  picker.dispatchEvent(new window.Event('change'));
+  assert.equal(root.querySelector('plant-care-plus-card').shadowRoot.querySelector('h2').textContent, 'palm');
+  assert.equal(root.querySelectorAll('plant-care-plus-card').length, 1);
+  assert.equal(root.querySelector('[role=tab]'), null);
   delete hass.states['sensor.palm']; card.hass = hass;
-  assert.equal(card._selected.size, 0);
-  assert.equal(root.querySelectorAll('tbody tr').length, 1);
-});
-test('bulk success shows a check for three seconds and restores an empty selection', async () => {
-  const { card, calls, timers } = setup('plant-care-plus-dashboard');
-  card.shadowRoot.querySelector('thead input').click();
-  const pending = card._markSelected();
-  await card._markSelected();
-  closeDialog(card, 'confirm'); await tick();
-  assert.equal(calls.length, 2);
-  const button = card.shadowRoot.querySelector('.water');
-  assert.ok(button.classList.contains('success'));
-  assert.equal(timers[0].ms, 3000);
-  timers[0].fn(); await pending;
-  assert.equal(button.textContent, 'Mark selected watered (0)');
-  assert.ok(button.disabled);
+  assert.equal(root.querySelector('plant-care-plus-card').shadowRoot.querySelector('h2').textContent, 'fern');
 });
 
 test('card and dashboard use only the shared app stylesheet and semantic status tones', async () => {
-  const { appStyles, tabStyles } = await import('@ha-plus/ui');
+  const { appStyles } = await import('@ha-plus/ui');
   for (const tag of ['plant-care-plus-card', 'plant-care-plus-dashboard']) {
     const { card, hass } = setup(tag);
     const views = [card, ...card.shadowRoot.querySelectorAll('plant-care-plus-card')];
     for (const view of views) {
       assert.equal(view.shadowRoot.querySelectorAll('style').length, 1);
-      assert.equal(view.shadowRoot.querySelector('style').textContent, view.localName.endsWith('dashboard') ? appStyles + tabStyles : appStyles);
+      assert.ok(view.shadowRoot.querySelector('style').textContent.startsWith(appStyles));
       assert.equal(view.shadowRoot.querySelector('[style]'), null);
     }
     if (tag === 'plant-care-plus-card') {
@@ -137,31 +115,23 @@ test('built-in panel reuses the dashboard and exposes one shared app header', ()
   assert.equal(panel.shadowRoot.querySelector('header'), header);
 });
 
-test('the plant picker focuses one card and Table still shows every plant', () => {
+test('the panel has one plant card, no overview row, and eight editable sensor tiles', () => {
   const { window, hass } = setup();
+  hass.user = { is_admin: true };
   const panel = window.document.createElement('plant-care-plus-panel');
   window.document.body.append(panel);
   panel.hass = hass;
   const root = panel.shadowRoot.querySelector('plant-care-plus-dashboard').shadowRoot;
   const picker = root.querySelector('#plant-navigation');
+  assert.equal(picker.options.length, 2);
   picker.value = 'sensor.palm';
   picker.dispatchEvent(new window.Event('change'));
   assert.equal(root.querySelector('button[aria-current=page]').textContent, 'palm');
-  assert.equal(root.querySelectorAll('.cards > :not([hidden])').length, 1);
-  root.querySelector('[data-value=table]').click();
-  assert.equal(root.querySelector('button[aria-current=page]').textContent, 'All plants');
-  assert.equal(root.querySelectorAll('tbody tr').length, 2);
-});
-
-test('plant views are linked tab panels and follow keyboard selection', () => {
-  const { card, window } = setup('plant-care-plus-dashboard');
-  const root = card.shadowRoot;
-  const [cards, table] = root.querySelectorAll('[role=tab]');
-  assert.equal(cards.getAttribute('aria-selected'), 'true');
-  assert.equal(root.querySelector('.table').hidden, true);
-  cards.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-  assert.equal(table.getAttribute('aria-selected'), 'true');
-  assert.equal(table.tabIndex, 0);
-  assert.equal(root.querySelector('.cards').hidden, true);
-  assert.equal(root.querySelector('.table').getAttribute('aria-labelledby'), table.id);
+  const plant = root.querySelector('plant-care-plus-card');
+  assert.equal(plant.shadowRoot.querySelectorAll('.sensor-grid .sensor').length, 8);
+  assert.equal(plant.shadowRoot.querySelector('ha-card'), null);
+  let edit;
+  plant.addEventListener('hass-more-info', event => { edit = event.detail; });
+  plant.shadowRoot.querySelector('[data-key=last_watered] ha-icon-button').click();
+  assert.deepEqual({ ...edit }, { entityId: 'sensor.palm_last', view: 'settings' });
 });
